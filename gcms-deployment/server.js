@@ -73,6 +73,16 @@ const server=http.createServer(async(req,res)=>{
       res.setHeader('Set-Cookie',`gcms=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400${process.env.NODE_ENV==='production'?'; Secure':''}`);
       return send(200,safe(user));
     }
+    if(p==='/api/change-password'&&m==='POST'){
+      member();
+      const oldPassword=field(b.currentPassword,256),newPassword=field(b.newPassword,256);
+      if(newPassword.length<12)throw fail(400,'New password must contain at least 12 characters');
+      if(!timingSafeEqual(Buffer.from(hash(oldPassword,u.password.split(':')[0])),Buffer.from(u.password)))throw fail(401,'Current password is incorrect');
+      await sql('UPDATE users SET password=$1 WHERE id=$2',[hash(newPassword),u.id]);
+      await sql('DELETE FROM sessions WHERE uid=$1',[u.id]);
+      res.setHeader('Set-Cookie','gcms=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
+      return send(200,{message:'Password changed. Please sign in again.'});
+    }
     if(p==='/api/logout'&&m==='POST'){
       if(token)await sql('DELETE FROM sessions WHERE token=$1',[digest(token)]);
       res.setHeader('Set-Cookie','gcms=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
