@@ -22,8 +22,13 @@ async function setup(){
   await sql('CREATE INDEX IF NOT EXISTS posts_status_idx ON posts(status,kind,id DESC)');
   if(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD){
     if(process.env.ADMIN_PASSWORD.length<12)throw Error('ADMIN_PASSWORD must have at least 12 characters');
-    await sql("INSERT INTO users(name,email,password,country,specialty,role,status) VALUES('GCMS Administrator',$1,$2,'','','admin','approved') ON CONFLICT(email) DO UPDATE SET password=EXCLUDED.password,role='admin',status='approved' WHERE users.role!='admin'",
-      [process.env.ADMIN_EMAIL.toLowerCase(),hash(process.env.ADMIN_PASSWORD)]);
+    const reset=process.env.ADMIN_RESET_ON_START==='true';
+    await sql("INSERT INTO users(name,email,password,country,specialty,role,status) VALUES('GCMS Administrator',$1,$2,'','','admin','approved') ON CONFLICT(email) DO UPDATE SET password=EXCLUDED.password,role='admin',status='approved' WHERE users.role!='admin' OR $3::boolean",
+      [process.env.ADMIN_EMAIL.toLowerCase(),hash(process.env.ADMIN_PASSWORD),reset]);
+    if(reset){
+      await sql("DELETE FROM sessions WHERE uid=(SELECT id FROM users WHERE email=$1)",[process.env.ADMIN_EMAIL.toLowerCase()]);
+      console.log('Administrator credentials synchronised with Render environment; existing sessions invalidated.');
+    }
   }
 }
 const server=http.createServer(async(req,res)=>{
