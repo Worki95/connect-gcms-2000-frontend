@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: connect-gcms-2000-v1-staging
+    runtime: node
+    region: frankfurt
+    plan: free
+    repo: https://github.com/Worki95/connect-gcms-2000-frontend
+    branch: gcms-integrated-v1-staging
+    rootDir: gcms-deployment
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.13.0
+      - key: PUBLIC_ORIGIN
+        value: https://connect-gcms-2000-v1-staging.onrender.com
+      - key: ADMIN_EMAIL
+        value: worki_95@yahoo.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gcms2000-staging-postgres
+          property: connectionString
