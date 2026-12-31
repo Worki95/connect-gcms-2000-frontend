@@ -1,7 +1,7 @@
 
 const main=document.querySelector('#main'), nav=document.querySelector('#nav');
 let me=null;
-const labels={home:'Home',projects:'Projects',collaboration:'Collaborate',knowledge:'Knowledge hub',members:'Members',gallery:'Gallery',advertisements:'Medical adverts',login:'Sign in',signup:'Join',admin:'Admin'};
+const labels={home:'Home',projects:'Projects',collaboration:'Collaborate',knowledge:'Knowledge hub',members:'Members',gallery:'Gallery',advertisements:'Medical adverts',login:'Sign in',signup:'Join',admin:'Admin',account:'My account'};
 const descriptions={projects:'Share ideas for community health, equipment support, outreach and education in Ethiopia.',collaboration:'Find colleagues for mentorship, clinical education, research and professional partnerships.',knowledge:'Exchange learning resources, professional experience and educational opportunities. Never share identifiable patient information.',gallery:'Preserve our shared history through reunion photographs, project updates and videos.',advertisements:'A moderated space for relevant medical companies and professional opportunities. Advertising is not an endorsement.'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const api=async(p,b)=>{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Error(d.message);return d};
@@ -10,7 +10,7 @@ const input=(n,l,t='text',required=true)=>`<label>${l}<input name="${n}" type="$
 const approved=()=>me?.status==='approved';
 const form=(id,fields,button)=>`<form id="${id}">${fields}<button>${button}</button><p role="status"></p></form>`;
 function bind(id,fn){const f=document.getElementById(id);if(!f)return;f.onsubmit=async e=>{e.preventDefault();const msg=f.querySelector('[role=status]');try{const d=await fn(Object.fromEntries(new FormData(f)));if(msg)msg.textContent=d?.message||'Saved';}catch(e){if(msg)msg.textContent=e.message;}}}
-function menu(){nav.innerHTML=['home','projects','collaboration','knowledge','members','gallery','advertisements',...(me?[]:['login','signup']),...(me?.role==='admin'?['admin']:[])].map(link).join('')+(me?'<button id="logout">Sign out</button>':'');document.querySelector('#logout')?.addEventListener('click',async()=>{await api('logout',{});me=null;location.hash='home';render()});}
+function menu(){nav.innerHTML=['home','projects','collaboration','knowledge','members','gallery','advertisements',...(me?['account']:['login','signup']),...(me?.role==='admin'?['admin']:[])].map(link).join('')+(me?'<button id="logout">Sign out</button>':'');document.querySelector('#logout')?.addEventListener('click',async()=>{await api('logout',{});me=null;location.hash='home';render()});}
 const social={Facebook:'',X:'',Instagram:'',LinkedIn:'',YouTube:''};
 document.querySelector('#social').innerHTML=Object.entries(social).map(([k,v])=>v?`<a href="${esc(v)}" rel="noopener noreferrer">${k}</a>`:esc(k)+' (coming soon)').join(' · ');
 async function render(){
@@ -21,6 +21,12 @@ if(page==='privacy'){main.innerHTML='<h1>Privacy & community standards</h1><p>Me
 if(page==='login'||page==='signup'){
 main.innerHTML=`<h1>${labels[page]}</h1>${form('auth',(page==='signup'?input('name','Full name')+input('country','Country')+input('specialty','Specialty'):'')+input('email','Email','email')+input('password','Password (at least 12 characters)','password'),labels[page])}`;
 bind('auth',async b=>{const d=await api(page,b);if(page==='login'){me=d;location.hash='home';render()}return d});return;
+}
+if(page==='account'){
+if(!me){location.hash='login';return}
+main.innerHTML='<h1>My account</h1><p>Signed in as '+esc(me.name)+' · '+esc(me.role)+' · '+esc(me.status)+'</p><h2>Change password</h2>'+form('password',input('currentPassword','Current password','password')+input('newPassword','New password (at least 12 characters)','password'),'Change password');
+bind('password',async b=>{const r=await api('change-password',b);me=null;menu();location.hash='login';return r});
+return;
 }
 if(page==='members'){main.innerHTML='<h1>Alumni directory</h1>';if(!approved()){main.innerHTML+='<p>Approved members only.</p>';return}const members=await api('members');main.innerHTML+=`<div class="grid">${members.map(u=>`<article class="card"><h3>${esc(u.name)}</h3><p>${esc(u.specialty)} · ${esc(u.country)}</p></article>`).join('')||'No members yet.'}</div>`;return}
 if(page==='admin'){
