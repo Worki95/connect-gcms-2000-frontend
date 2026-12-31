@@ -42,12 +42,6 @@ const server=http.createServer(async(req,res)=>{
   const send=(s,x)=>{res.writeHead(s,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(x));};
   try{
     const p=new URL(req.url,'http://localhost').pathname,m=req.method;
-    if(!p.startsWith('/api/')){
-      const files={'/':'index.html','/app.js':'app.js','/style.css':'style.css','/logo.png':'logo.png'};
-      if(!files[p])throw fail(404,'Not found');
-      res.setHeader('Content-Type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.png')?'image/png':'text/html');
-      return res.end(readFileSync(new URL('./public/'+files[p],import.meta.url)));
-    }
     if(p==='/mcp' || p==='/mcp/'){
       if(m!=='POST' && m!=='GET') throw fail(405,'Unsupported MCP method');
       if(m==='GET'){
@@ -59,6 +53,12 @@ const server=http.createServer(async(req,res)=>{
       let message;
       try{message=JSON.parse(raw)}catch{throw fail(400,'Invalid MCP JSON')}
       return await handleMcp(req,res,message,sql);
+    }
+    if(!p.startsWith('/api/')){
+      const files={'/':'index.html','/app.js':'app.js','/style.css':'style.css','/logo.png':'logo.png'};
+      if(!files[p])throw fail(404,'Not found');
+      res.setHeader('Content-Type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.png')?'image/png':'text/html');
+      return res.end(readFileSync(new URL('./public/'+files[p],import.meta.url)));
     }
     if(m!=='GET'&&req.headers.origin){
       let origin;try{origin=new URL(req.headers.origin)}catch{throw fail(403,'Invalid origin')}
