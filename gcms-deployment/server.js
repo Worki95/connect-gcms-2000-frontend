@@ -22,7 +22,7 @@ async function setup(){
   await sql('CREATE INDEX IF NOT EXISTS posts_status_idx ON posts(status,kind,id DESC)');
   if(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD){
     if(process.env.ADMIN_PASSWORD.length<12)throw Error('ADMIN_PASSWORD must have at least 12 characters');
-    await sql("INSERT INTO users(name,email,password,country,specialty,role,status) VALUES('GCMS Administrator',$1,$2,'','','admin','approved') ON CONFLICT(email) DO NOTHING",
+    await sql("INSERT INTO users(name,email,password,country,specialty,role,status) VALUES('GCMS Administrator',$1,$2,'','','admin','approved') ON CONFLICT(email) DO UPDATE SET password=EXCLUDED.password,role='admin',status='approved' WHERE users.role!='admin'",
       [process.env.ADMIN_EMAIL.toLowerCase(),hash(process.env.ADMIN_PASSWORD)]);
   }
 }
